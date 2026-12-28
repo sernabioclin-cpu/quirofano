@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Quirúrgico — Hospital</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #007A4D;
+    --green-light: #E1F5EE;
+    --green-mid: #1D9E75;
+    --green-dark: #085041;
+    --blue-light: #E6F1FB;
+    --blue-mid: #378ADD;
+    --blue-dark: #0C447C;
+    --amber-light: #FAEEDA;
+    --amber-mid: #BA7517;
+    --red-light: #FCEBEB;
+    --red-mid: #E24B4A;
+    --red-dark: #791F1F;
+    --gray-bg: #F8F8F6;
+    --gray-border: #E0DED8;
+    --gray-text: #5F5E5A;
+    --text: #1a1a18;
+    --white: #ffffff;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gray-bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+  /* NAV */
+  .topbar { background: var(--white); border-bottom: 1px solid var(--gray-border); padding: 0 1.5rem; display: flex; align-items: center; gap: 0; position: sticky; top: 0; z-index: 100; }
+  .topbar-brand { font-size: 15px; font-weight: 600; color: var(--green); padding: 1rem 1.5rem 1rem 0; border-right: 1px solid var(--gray-border); margin-right: 1rem; display: flex; align-items: center; gap: 8px; }
+  .nav-tab { padding: 1rem 1.25rem; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--gray-text); border-bottom: 2px solid transparent; margin-bottom: -1px; display: flex; align-items: center; gap: 6px; transition: color 0.15s; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--green); border-bottom-color: var(--green); font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+  .status-dot.ok { background: var(--green-mid); }
+  .status-dot.err { background: var(--red-mid); }
+  #conn-label { font-size: 12px; color: var(--gray-text); }
+
+  /* LAYOUT */
+  .page { display: none; max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--white); border: 1px solid var(--gray-border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+  /* FORMS */
+  .form-grid { display: grid; gap: 12px; margin-bottom: 12px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g1 { grid-template-columns: 1fr; }
+  label { font-size: 12px; color: var(--gray-text); display: block; margin-bottom: 4px; }
+  input[type=text], input[type=date], input[type=time], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--gray-border); border-radius: var(--radius);
+    font-size: 13px; background: var(--white); color: var(--text); outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(29,158,117,0.12); }
+  textarea { height: 64px; resize: vertical; }
+
+  /* BUTTONS */
+  .btn { padding: 8px 16px; border-radius: var(--radius); border: 1px solid; cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-green { background: var(--green); color: var(--white); border-color: var(--green); }
+  .btn-outline { background: var(--white); color: var(--gray-text); border-color: var(--gray-border); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--red-light); color: var(--red-dark); border-color: #f09595; }
+  .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .b-prog { background: var(--blue-light); color: var(--blue-dark); }
+  .b-urg { background: var(--amber-light); color: var(--amber-mid); }
+  .b-real { background: var(--green-light); color: var(--green-dark); }
+  .b-susp { background: var(--red-light); color: var(--red-dark); }
+  .b-pend { background: #f1efe8; color: #5F5E5A; }
+
+  /* TABLES */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--gray-text); border-bottom: 1px solid var(--gray-border); text-transform: uppercase; letter-spacing: 0.04em; }
+  .tbl td { padding: 8px 10px; border-bottom: 1px solid #f1efe8; vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: #fafaf8; }
+
+  /* METRICS */
+  .metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+  .metric { background: var(--white); border: 1px solid var(--gray-border); border-radius: var(--radius-lg); padding: 1rem; }
+  .metric-label { font-size: 11px; color: var(--gray-text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .metric-val { font-size: 26px; font-weight: 600; line-height: 1; }
+  .metric-sub { font-size: 11px; color: var(--gray-text); margin-top: 4px; }
+  .mv-ok { color: var(--green-mid); }
+  .mv-warn { color: var(--amber-mid); }
+  .mv-bad { color: var(--red-mid); }
+
+  /* MISC */
+  .tag-qx { display: inline-block; background: var(--green-light); color: var(--green-dark); padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray-text); margin: 1.5rem 0 0.5rem; }
+  .divider { border: none; border-top: 1px solid var(--gray-border); margin: 1.25rem 0; }
+  .empty-msg { font-size: 13px; color: var(--gray-text); padding: 1rem 0; text-align: center; }
+  .cierre-card { background: #fafaf8; border: 1px solid var(--gray-border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: var(--white); padding: 10px 18px; border-radius: var(--radius-lg); font-size: 13px; z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chart-wrap { position: relative; height: 220px; margin-top: 8px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--gray-text); margin-bottom: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+  .b-anul { background:#eee; color:#777; text-decoration:line-through; }
+  .user-chip { font-size:12px; color:var(--gray-text); display:flex; align-items:center; gap:6px; }
+  .hint { font-size:11px; color:var(--gray-text); margin-top:3px; }
+  .ref-prog { font-size:12px; background:var(--blue-light); color:var(--blue-dark); padding:6px 10px; border-radius:var(--radius); margin-bottom:12px; }
+  .pend-box { background:var(--amber-light); border:1px solid #e8c98f; border-radius:var(--radius-lg); padding:1rem; margin-bottom:1rem; }
+  .pend-row { background:var(--white); border:1px solid var(--gray-border); border-radius:var(--radius); padding:8px 10px; margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .row-anul td { color:#999; }
+  input.hora24 { font-variant-numeric: tabular-nums; max-width:110px; }
+  @media (max-width: 600px) {
+    .g2, .g3 { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .topbar-brand span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <i class="ti ti-scalpel" style="font-size:18px"></i>
+    <span style="font-size:12px;line-height:1.2">Servicios de Salud IMSS Bienestar<br><strong>HGR Reynosa Dr. José María Cantú Garza</strong></span>
+  </div>
+  <button class="nav-tab active" id="btn-asistente" onclick="switchPage('asistente',this)">
+    <i class="ti ti-calendar-event"></i> Asistente
+  </button>
+  <button class="nav-tab" id="btn-medico" onclick="switchPage('medico',this)">
+    <i class="ti ti-clipboard-check"></i> Médico
+  </button>
+  <button class="nav-tab" id="btn-jefe" onclick="switchPage('jefe',this)">
+    <i class="ti ti-chart-bar"></i> Jefe
+  </button>
+  <div class="topbar-right">
+    <span class="user-chip" id="user-chip" style="display:none"><i class="ti ti-user"></i><span id="user-nombre"></span><button class="btn btn-outline btn-sm" onclick="salir()">Salir</button></span>
+    <div class="status-dot" id="conn-dot"></div>
+    <span id="conn-label">Conectando...</span>
+  </div>
+</nav>
+
+<!-- ===== ASISTENTE ===== -->
+<div class="page active" id="page-asistente">
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus"></i> Agregar cirugía programada</div>
+    <div class="form-grid g3">
+      <div><label>Fecha</label><input type="date" id="f-fecha" onchange="sugerirTurno()"></div>
+      <div><label>Quirófano *</label>
+        <select id="f-qx">
+          <option value="">Seleccionar</option>
+          <option>Qx 1</option><option>Qx 2</option><option>Qx 3</option><option>Qx 4</option>
+        </select>
+      </div>
+      <div><label>Turno *</label>
+        <select id="f-turno">
+          <option value="">Seleccionar</option>
+          <option>Matutino</option><option>Vespertino</option><option>Nocturno A</option><option>Nocturno B</option>
+          <option>Jornada acumulada diurno</option><option>Jornada acumulada nocturno</option>
+        </select>
+        <div class="hint" id="f-turno-hint"></div>
+      </div>
+    </div>
+    <div class="form-grid g2">
+      <div><label>Especialidad *</label>
+        <select id="f-esp" onchange="actualizarProc('f')">
+          <option>Cirugía General</option><option>Traumatología y ortopedia</option>
+          <option>Ginecología y obstétrica</option><option>Urología</option>
+          <option>Neurocirugía</option><option>Oftalmología</option>
+          <option>Cirugía Pediátrica</option><option>Angiología</option>
+          <option>Oncocirugía</option><option>Cirugía cardiotorácica</option>
+          <option>Cirugía colorrectal</option><option>Cirugía vascular</option>
+          <option>Cirugía plástica y reconstructiva</option><option>Otra</option>
+        </select>
+      </div>
+      <div><label>Procedimiento *</label>
+        <select id="f-proc-sel" style="display:none"></select>
+        <input type="text" id="f-proc" placeholder="Ej: Colecistectomía laparoscópica">
+      </div>
+    </div>
+    <div class="form-grid g3">
+      <div><label>Lado *</label>
+        <select id="f-lado"><option value="">Seleccionar</option><option>Derecho</option><option>Izquierdo</option><option>Bilateral</option></select>
+      </div>
+      <div><label>N° de expediente * (6 a 8 dígitos)</label><input type="text" id="f-exp" inputmode="numeric" maxlength="12" placeholder="Ej: 00123456"></div>
+      <div><label>Iniciales * (3 o 4 letras)</label><input type="text" id="f-ini" maxlength="12" placeholder="Ej: JGM" style="text-transform:uppercase"></div>
+    </div>
+    <div class="form-grid g2">
+      <div><label>Hora programada de ingreso * (24 h)</label><input type="text" id="f-hora" class="hora24" inputmode="numeric" maxlength="5" placeholder="HH:MM"></div>
+      <div class="hint" style="align-self:end">No escribas nombres completos, CURP ni teléfonos.</div>
+    </div>
+    <div class="form-grid g1">
+      <div><label>Observaciones / insumos requeridos</label>
+        <textarea id="f-obs" placeholder="Material especial, implantes, alertas prequirúrgicas..."></textarea>
+      </div>
+    </div>
+    <button class="btn btn-green" id="btn-agregar" onclick="agregarCirugia()">
+      <i class="ti ti-plus"></i> Agregar a programación
+    </button>
+  </div>
+
+  <div class="section-label">Programación del día</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+    <input type="date" id="filtro-fecha-prog" style="width:160px" onchange="cargarTabla()">
+    <button class="btn btn-outline btn-sm" onclick="cargarTabla()"><i class="ti ti-refresh"></i> Actualizar</button>
+    <span id="prog-count" style="font-size:12px;color:var(--gray-text);margin-left:4px"></span>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="tbl" id="tabla-prog">
+      <thead><tr>
+        <th>Hora</th><th>Qx</th><th>Paciente</th><th>Procedimiento</th>
+        <th>Especialidad</th><th>Tipo</th><th>Estado</th>
+      </tr></thead>
+      <tbody id="tbody-prog">
+        <tr><td colspan="8" class="empty-msg">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr class="divider">
+  <div class="section-label"><i class="ti ti-alert-triangle" style="font-size:13px;vertical-align:-1px"></i> Registrar urgencia (no programada)</div>
+  <div class="card">
+    <div class="form-grid g3">
+      <div><label>Fecha de ingreso</label><input type="date" id="u-fecha" onchange="sugerirTurnoUrg()"></div>
+      <div><label>Hora de ingreso * (24 h)</label><input type="text" id="u-hora" class="hora24" inputmode="numeric" maxlength="5" placeholder="HH:MM" oninput="sugerirTurnoUrg()"></div>
+      <div><label>Turno (según la hora)</label><div id="u-turno-lbl" style="padding:8px 0;font-weight:500">—</div></div>
+    </div>
+    <div class="form-grid g2">
+      <div><label>Quirófano *</label>
+        <select id="u-qx">
+          <option value="">Seleccionar</option>
+          <option>Qx 1</option><option>Qx 2</option><option>Qx 3</option><option>Qx 4</option>
+        </select>
+      </div>
+      <div><label>Especialidad *</label>
+        <select id="u-esp" onchange="actualizarProc('u')">
+          <option>Cirugía General</option><option>Traumatología y ortopedia</option>
+          <option>Ginecología y obstétrica</option><option>Urología</option>
+          <option>Neurocirugía</option><option>Oftalmología</option>
+          <option>Cirugía Pediátrica</option><option>Angiología</option>
+          <option>Oncocirugía</option><option>Cirugía vascular</option><option>Otra</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid g2">
+      <div><label>Procedimiento *</label>
+        <select id="u-proc-sel" style="display:none"></select>
+        <input type="text" id="u-proc" placeholder="Ej: Apendicectomía">
+      </div>
+      <div><label>Lado *</label>
+        <select id="u-lado"><option value="">Seleccionar</option><option>Derecho</option><option>Izquierdo</option><option>Bilateral</option></select>
+      </div>
+    </div>
+    <div class="form-grid g2">
+      <div><label>N° de expediente * (6 a 8 dígitos)</label><input type="text" id="u-exp" inputmode="numeric" maxlength="12" placeholder="Ej: 00123456"></div>
+      <div><label>Iniciales * (3 o 4 letras)</label><input type="text" id="u-ini" maxlength="12" placeholder="Ej: MRL" style="text-transform:uppercase"></div>
+    </div>
+    <button class="btn btn-green" id="btn-urg" onclick="agregarUrgencia()">
+      <i class="ti ti-alert-triangle"></i> Registrar urgencia
+    </button>
+  </div>
+</div>
+
+<!-- ===== MÉDICO ===== -->
+<div class="page" id="page-medico">
+  <div id="medico-pendientes"></div>
+  <div class="card">
+    <div class="card-title"><i class="ti ti-filter"></i> Filtrar cirugías</div>
+    <div class="form-grid g3">
+      <div><label>Fecha</label><input type="date" id="m-fecha" onchange="cargarTodo().then(()=>cargarMedico())"></div>
+      <div><label>Quirófano</label>
+        <select id="m-qx" onchange="cargarMedico()">
+          <option value="">Todos</option>
+          <option>Qx 1</option><option>Qx 2</option><option>Qx 3</option><option>Qx 4</option>
+        </select>
+      </div>
+      <div><label>Estado</label>
+        <select id="m-estado" onchange="cargarMedico()">
+          <option value="pendiente">Pendientes de cierre</option>
+          <option value="todos">Todos</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="cargarTodo().then(()=>cargarMedico())"><i class="ti ti-refresh"></i> Actualizar lista</button>
+  </div>
+
+  <div id="medico-lista"></div>
+
+  <div id="cierre-panel" style="display:none">
+    <div class="section-label">Registrar cierre</div>
+    <div class="cierre-card">
+      <div style="font-size:14px;font-weight:600;margin-bottom:1rem" id="cf-titulo"></div>
+      <div class="ref-prog" id="cf-ref"></div>
+      <div class="form-grid g2" id="cf-horas">
+        <div><label>Hora real de ingreso a quirófano * (24 h)</label><input type="text" id="cf-inicio" class="hora24" inputmode="numeric" maxlength="5" placeholder="HH:MM"></div>
+        <div><label>Hora de salida de quirófano * (24 h)</label><input type="text" id="cf-fin" class="hora24" inputmode="numeric" maxlength="5" placeholder="HH:MM"></div>
+      </div>
+      <div class="form-grid g2">
+        <div>
+          <label>Resultado</label>
+          <select id="cf-resultado" onchange="toggleMotivo()">
+            <option value="realizada">Realizada</option>
+            <option value="suspendida">Suspendida</option>
+          </select>
+        </div>
+        <div id="motivo-wrap" style="display:none">
+          <label>Motivo de suspensión</label>
+          <select id="cf-motivo" onchange="toggleMotivoOtro()">
+            <option value="">Seleccionar motivo</option>
+            <option>Paciente no se presentó</option>
+            <option>Paciente inestable</option>
+            <option>Falta de tiempo quirúrgico</option>
+            <option>Falta de insumos o material</option>
+            <option>Error en programación</option>
+            <option>Falta de anestesiólogo</option>
+            <option>Equipo en mal estado</option>
+            <option>Falta de cama en recuperación</option>
+            <option>Cirujano hace cambio en la programación</option>
+            <option>Decisión del servicio tratante</option>
+            <option>Prioridad a una urgencia</option>
+            <option>Otro</option>
+          </select>
+          <textarea id="cf-motivo-otro" style="display:none;margin-top:6px;height:48px" placeholder="Explica el motivo (obligatorio con «Otro»)"></textarea>
+        </div>
+      </div>
+      <div class="form-grid g1">
+        <div><label>Diagnóstico postoperatorio / notas clínicas</label>
+          <textarea id="cf-notas" placeholder="CIE-10, hallazgos, incidencias intraoperatorias..."></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" id="btn-cierre" onclick="guardarCierre()"><i class="ti ti-check"></i> Guardar cierre</button>
+        <button class="btn btn-outline" onclick="cerrarPanel()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JEFE ===== -->
+<div class="page" id="page-jefe">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+    <div>
+      <div style="font-size:18px;font-weight:600">Dashboard quirúrgico</div>
+      <div style="font-size:12px;color:var(--gray-text)" id="dash-sub">—</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="date" id="dash-desde" style="width:140px;font-size:12px">
+      <span style="font-size:12px;color:var(--gray-text)">a</span>
+      <input type="date" id="dash-hasta" style="width:140px;font-size:12px">
+      <button class="btn btn-green btn-sm" onclick="renderDash()"><i class="ti ti-refresh"></i> Actualizar</button>
+    </div>
+  </div>
+
+  <div class="metrics-grid" id="dash-metrics"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+    <div class="card">
+      <div class="card-title" style="font-size:13px">Cirugías por especialidad</div>
+      <div class="chart-wrap"><canvas id="chart-esp" role="img" aria-label="Cirugías por especialidad"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="font-size:13px">Resultado por quirófano</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#1D9E75"></span>Realizadas</span>
+        <span><span class="legend-dot" style="background:#E24B4A"></span>Suspendidas</span>
+        <span><span class="legend-dot" style="background:#BA7517"></span>Pendientes</span>
+      </div>
+      <div class="chart-wrap" style="height:180px"><canvas id="chart-qx" role="img" aria-label="Resultado por quirófano"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="font-size:13px">Motivos de suspensión</div>
+    <div class="chart-wrap" style="height:160px"><canvas id="chart-motivos" role="img" aria-label="Motivos de suspensión"></canvas></div>
+  </div>
+
+  <div class="section-label">Detalle completo</div>
+  <div class="card" style="padding:0;overflow:auto">
+    <table class="tbl" id="tabla-detalle">
+      <thead><tr>
+        <th>Fecha</th><th>Qx</th><th>Turno</th><th>Paciente</th>
+        <th>Procedimiento</th><th>Especialidad</th><th>Tipo</th>
+        <th>Resultado</th><th>Inicio</th><th>Fin</th><th>Duración</th><th>Motivo</th><th>Capturó / Cerró</th><th></th>
+      </tr></thead>
+      <tbody id="tbody-detalle"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── CONFIGURACIÓN ─────────────────────────────────────────────────────────────
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTG6ZvWYvxRIEDp-51BIheN11tO3k7bkrZNuqoAL4UhrJf_Q7c8ZBlyh6hoYyP-Tct/exec';
+const TZ = 'America/Matamoros';      // zona horaria del hospital (Reynosa)
+const LIMITE_MIN = 420;              // más de 7 h pide confirmación de la duración
+// Este archivo es público (GitHub Pages): NO contiene claves ni PIN. La clave se valida en el servidor.
+// ─────────────────────────────────────────────────────────────────────────────
+
+let DB = [];
+let CATALOGO = {};
+let USUARIO = null;
+let CLAVE = '';
+let cierreId = null;
+let anularId = null;
+let chartEsp, chartQx, chartMotivos;
+let RETRY_MS = 700;
+let ultimaSugerencia = '';
+const slotsId = {};                  // id por intento de captura (se conserva al reintentar)
+
+const TABS_ROL = { asistente: ['asistente'], medico: ['medico'], jefe: ['asistente','medico','jefe'], admin: ['asistente','medico','jefe'] };
+const ROLES_ANULAR = ['jefe', 'admin'];
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+const preguntar = msg => Promise.resolve(window.confirm(msg));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6);
+
+// ── FECHA Y HORA EN AMERICA/MATAMOROS ─────────────────────────────────────────
+// (toISOString() es UTC: después de las 18:00 daba el día siguiente)
+function partesMX(d) {
+  const o = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d || new Date())
+    .forEach(p => { o[p.type] = p.value; });
+  return o;
+}
+const hoy = () => { const p = partesMX(); return p.year + '-' + p.month + '-' + p.day; };
+const ahoraHM = () => { const p = partesMX(); return p.hour + ':' + p.minute; };
+
+function sumarDias(fecha, n) {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+}
+function diaSemana(fecha) {
+  const [y, m, d] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();   // 0 = domingo
+}
+
+// ── HORAS (24 h) ──────────────────────────────────────────────────────────────
+function horaAMin(h) {
+  if (!h || typeof h !== 'string') return null;
+  const parts = h.split(':');
+  if (parts.length < 2) return null;
+  return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+function normHora(v) {
+  const m = String(v || '').trim().match(/^(\d{1,2}):?(\d{2})$/);
+  if (!m) return null;
+  const h = +m[1], mi = +m[2];
+  return (h > 23 || mi > 59) ? null : pad(h) + ':' + pad(mi);
+}
+const leerHora = id => normHora($(id).value);
+
+// Duración en minutos. Si el término es menor que el inicio se asume cruce de medianoche.
+function durMin(ini, fin) {
+  const a = horaAMin(ini), b = horaAMin(fin);
+  if (a == null || b == null) return null;
+  let d = b - a;
+  if (d < 0) d += 1440;
+  return d;
+}
+const fmtDur = d => Math.floor(d / 60) + ' h ' + (d % 60) + ' min';
+
+function initHoras() {
+  document.querySelectorAll('input.hora24').forEach(el => {
+    el.addEventListener('input', () => {
+      let v = el.value.replace(/\D/g, '').slice(0, 4);
+      if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+      el.value = v;
+    });
+    el.addEventListener('blur', () => { const n = normHora(el.value); if (n) el.value = n; });
+  });
+  $('f-hora').addEventListener('blur', sugerirTurno);
+  $('f-hora').addEventListener('input', sugerirTurno);
+}
+
+// ── TURNOS (horario oficial) ──────────────────────────────────────────────────
+// Matutino 07:00–14:00 y Vespertino 13:30–20:00 (lun–vie; de 13:30 a 14:00 cuenta Vespertino).
+// Nocturno A: noches de lun, mié y vie. Nocturno B: noches de mar y jue (20:00–07:00).
+// Sábado y domingo: Jornada acumulada diurno 07:00–21:00 y nocturno 21:00–07:00.
+// De 00:00 a 06:59 la hora pertenece al turno que inició la noche anterior.
+function turnoPor(fecha, hora) {
+  const m = horaAMin(hora);
+  if (m == null || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return '';
+  const madrugada = m < 420;
+  const dia = madrugada ? sumarDias(fecha, -1) : fecha;
+  const dow = diaSemana(dia);
+  const noche = d => (d === 1 || d === 3 || d === 5) ? 'Nocturno A' : 'Nocturno B';
+  if (dow === 6 || dow === 0) {
+    if (madrugada) return 'Jornada acumulada nocturno';
+    return m < 1260 ? 'Jornada acumulada diurno' : 'Jornada acumulada nocturno';
+  }
+  if (madrugada || m >= 1200) return noche(dow);
+  return m < 810 ? 'Matutino' : 'Vespertino';
+}
+
+function sugerirTurno() {
+  const t = turnoPor($('f-fecha').value, leerHora('f-hora'));
+  if (!t) return;
+  const sel = $('f-turno');
+  if (sel.value === '' || sel.value === ultimaSugerencia) { sel.value = t; ultimaSugerencia = t; }
+  $('f-turno-hint').textContent = 'Horario oficial para esa fecha y hora: ' + t;
+}
+function sugerirTurnoUrg() {
+  const t = turnoPor($('u-fecha').value, leerHora('u-hora'));
+  $('u-turno-lbl').textContent = t || '—';
+}
+
+// ── DATOS PERSONALES ──────────────────────────────────────────────────────────
+function sensible(t) {
+  t = String(t || '');
+  if (/\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/i.test(t)) return 'una CURP';
+  if (/(\+?\d[\s\-().]*){10,}/.test(t)) return 'un número de teléfono';
+  return '';
+}
+function leerPaciente(p) {
+  const exp = $(p + '-exp').value.trim();
+  const ini = $(p + '-ini').value.trim().toUpperCase();
+  if (!/^\d{6,8}$/.test(exp)) return { err: '⚠ Expediente: solo dígitos, de 6 a 8.' };
+  if (!/^[A-ZÁÉÍÓÚÑÜ]{3,4}$/.test(ini)) return { err: '⚠ Iniciales: 3 o 4 letras. No se aceptan nombres completos.' };
+  return { exp, ini };
+}
+
+// ── CONEXIÓN / API ────────────────────────────────────────────────────────────
+function setConn(ok) {
+  $('conn-dot').className = 'status-dot ' + (ok ? 'ok' : 'err');
+  $('conn-label').textContent = ok ? 'Conectado' : 'Sin conexión';
+}
+
+// Todo va por POST con la clave. Si falla la red se reintenta con el MISMO cuerpo (mismo id).
+async function api(action, extra, opc) {
+  const reintentos = opc && opc.reintentos != null ? opc.reintentos : 2;
+  const body = JSON.stringify(Object.assign({ action, clave: CLAVE }, extra || {}));
+  let ultimo;
+  for (let i = 0; i <= reintentos; i++) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 25000);
+      const r = await fetch(API_URL, { method: 'POST', body, signal: ctrl.signal });
+      clearTimeout(t);
+      const j = await r.json();
+      if (j && j.error === 'auth') {
+        if (action !== 'login') cerrarSesion('Tu clave ya no es válida. Ingresa de nuevo.');
+        throw new Error('auth');
+      }
+      return j;
+    } catch (e) {
+      if (e && e.message === 'auth') throw e;
+      ultimo = e;
+      if (i < reintentos) await esperar(RETRY_MS * (i + 1));
+    }
+  }
+  throw ultimo || new Error('Sin conexión');
+}
+async function escribir(action, extra) {
+  const j = await api(action, extra);
+  if (!j || !j.ok) throw new Error((j && j.error) || 'Error del servidor');
+  return j;
+}
+const msgError = e => (e && e.message && e.message !== 'Failed to fetch' && !/network|fetch|abort/i.test(e.message))
+  ? '⚠ ' + e.message : 'Sin conexión. Vuelve a presionar el botón: no se duplicará el registro.';
+
+async function cargarTodo() {
+  if (!CLAVE) return;
+  try {
+    const res = await api('getAll');
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Error');
+    CATALOGO = res.catalogo || {};
+    DB = (res.rows || []).map(r => {
+      const fixFechaStr = v => {
+        if (!v) return '';
+        const s = String(v).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+        const d = new Date(s + ' 2026');
+        if (!isNaN(d)) return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+        return s.slice(0,10);
+      };
+      const fixHora = v => {
+        if (v === '' || v === null || v === undefined) return '';
+        const s = String(v).trim();
+        return s.includes(':') ? s.slice(0,5) : s;
+      };
+      return { ...r, fecha: fixFechaStr(r.fecha), horaProg: fixHora(r.horaProg),
+        horaInicio: fixHora(r.horaInicio), horaFin: fixHora(r.horaFin) };
+    });
+    actualizarProc('f'); actualizarProc('u');
+    setConn(true);
+  } catch (e) { if (!(e && e.message === 'auth')) setConn(false); }
+}
+
+// ── SESIÓN ────────────────────────────────────────────────────────────────────
+async function iniciarSesion() {
+  const clave = $('login-clave').value;
+  if (!clave) return;
+  CLAVE = clave;
+  $('login-btn').disabled = true;
+  try {
+    const j = await api('login', {}, { reintentos: 1 });
+    if (!j || !j.ok) throw new Error('auth');
+    USUARIO = j.usuario;
+    try { sessionStorage.setItem('qx_k', clave); } catch (e) {}
+    await entrar();
+  } catch (e) {
+    CLAVE = '';
+    const el = $('login-error');
+    el.textContent = e && e.message === 'auth' ? 'Clave incorrecta.' : 'No hay conexión con el servidor.';
+    el.style.display = 'block';
+    $('login-clave').value = '';
+  }
+  $('login-btn').disabled = false;
+}
+async function entrar() {
+  $('login-modal').style.display = 'none';
+  $('login-clave').value = '';
+  $('login-error').style.display = 'none';
+  $('user-nombre').textContent = USUARIO.nombre + ' · ' + USUARIO.rol;
+  $('user-chip').style.display = 'flex';
+  const permitidas = TABS_ROL[USUARIO.rol] || [];
+  ['asistente','medico','jefe'].forEach(t => { $('btn-' + t).style.display = permitidas.includes(t) ? '' : 'none'; });
+  await cargarTodo();
+  switchPage(permitidas[0], $('btn-' + permitidas[0]));
+}
+function cerrarSesion(msg) {
+  CLAVE = ''; USUARIO = null; DB = [];
+  try { sessionStorage.removeItem('qx_k'); } catch (e) {}
+  $('user-chip').style.display = 'none';
+  $('login-modal').style.display = 'flex';
+  const el = $('login-error');
+  if (msg) { el.textContent = msg; el.style.display = 'block'; } else el.style.display = 'none';
+}
+function salir() { cerrarSesion(''); }
+const puede = id => !!USUARIO && (TABS_ROL[USUARIO.rol] || []).includes(id);
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg, dur = 3500) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── NAVEGACIÓN ────────────────────────────────────────────────────────────────
+function switchPage(id, btn) {
+  if (!puede(id)) return;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  $('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  cargarTodo().then(() => {
+    if (id === 'asistente') cargarTabla();
+    if (id === 'medico') cargarMedico();
+    if (id === 'jefe') renderDash();
+  });
+}
+
+// ── PROCEDIMIENTOS (catálogo por especialidad; si no hay, texto libre) ───────
+function actualizarProc(p) {
+  const esp = $(p + '-esp').value;
+  const lista = CATALOGO[esp];
+  const sel = $(p + '-proc-sel'), inp = $(p + '-proc');
+  if (lista && lista.length) {
+    const previo = sel.value;
+    sel.innerHTML = '<option value="">Seleccionar procedimiento</option>' +
+      lista.map(x => '<option>' + esc(x) + '</option>').join('');
+    if (lista.includes(previo)) sel.value = previo;
+    sel.style.display = ''; inp.style.display = 'none';
+  } else { sel.style.display = 'none'; inp.style.display = ''; }
+}
+const leerProc = p => ($(p + '-proc-sel').style.display !== 'none' ? $(p + '-proc-sel').value : $(p + '-proc').value).trim();
+
+// ── ID ÚNICO POR INTENTO ──────────────────────────────────────────────────────
+// El id se genera una sola vez y se conserva si hay que reintentar con los mismos datos.
+function idPara(slot, firma) {
+  if (!slotsId[slot] || slotsId[slot].firma !== firma) slotsId[slot] = { firma, id: uid() };
+  return slotsId[slot].id;
+}
+
+function hayDuplicado(fecha, qx, exp) {
+  return DB.find(r => r.estado !== 'anulada' && r.fecha === fecha && r.qx === qx &&
+    (String(r.expediente || '') === exp || (!r.expediente && String(r.paciente || '').includes(exp))));
+}
+function filaNueva(d, tipo) {
+  return { id: d.id, tipo, fecha: d.fecha, qx: d.qx, turno: d.turno, especialidad: d.esp,
+    procedimiento: d.proc, lado: d.lado, expediente: d.exp, iniciales: d.ini, paciente: d.ini + ' · ' + d.exp,
+    horaProg: d.hora, observaciones: d.obs || '', estado: 'pendiente', resultado: '', horaInicio: '', horaFin: '',
+    motivo: '', motivoDetalle: '', notas: '', timestamp: new Date().toISOString(),
+    capturo: USUARIO ? USUARIO.nombre : '', cerro: '', fechaCierre: '', anuladoPor: '', fechaAnulacion: '', motivoAnulacion: '' };
+}
+
+// ── ASISTENTE ─────────────────────────────────────────────────────────────────
+async function agregarCirugia() {
+  const fecha = $('f-fecha').value, qx = $('f-qx').value, turno = $('f-turno').value;
+  const esp = $('f-esp').value, proc = leerProc('f'), lado = $('f-lado').value;
+  const hora = leerHora('f-hora'), obs = $('f-obs').value.trim();
+  if (!fecha || !qx || !proc) { toast('⚠ Completa fecha, quirófano y procedimiento.'); return; }
+  if (!lado) { toast('⚠ Indica el lado: derecho, izquierdo o bilateral.'); return; }
+  const pac = leerPaciente('f');
+  if (pac.err) { toast(pac.err); return; }
+  if (!hora) { toast('⚠ La hora programada es obligatoria (24 h, HH:MM).'); return; }
+  if (!turno) { toast('⚠ Selecciona el turno.'); return; }
+  const s = sensible(obs);
+  if (s) { toast('⚠ Las observaciones parecen contener ' + s + '. No las captures aquí.'); return; }
+
+  const oficial = turnoPor(fecha, hora);
+  if (oficial && oficial !== turno &&
+      !(await preguntar('El turno elegido (' + turno + ') no coincide con el horario oficial para ' + fecha + ' a las ' + hora + ' (' + oficial + ').\n¿Guardar con "' + turno + '"?'))) return;
+  const dup = hayDuplicado(fecha, qx, pac.exp);
+  if (dup && !(await preguntar('Ya existe un registro con la misma fecha, expediente y quirófano (' + dup.procedimiento + ', ' + (dup.horaProg || 's/h') + ').\n¿Guardar de todos modos?'))) return;
+
+  const datos = { fecha, qx, turno, esp, proc, lado, exp: pac.exp, ini: pac.ini, hora, obs };
+  datos.id = idPara('prog', JSON.stringify(datos));
+  const btn = $('btn-agregar');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Guardando...';
+  try {
+    await escribir('insert', { row: filaNueva(datos, 'programada') });
+    delete slotsId.prog;
+    DB.push(filaNueva(datos, 'programada'));
+    toast('✓ Cirugía agregada');
+    limpiarFormProg();
+    cargarTabla();
+  } catch (e) { toast(msgError(e)); }
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-plus"></i> Agregar a programación';
+}
+
+async function agregarUrgencia() {
+  let fecha = $('u-fecha').value;
+  const qx = $('u-qx').value, esp = $('u-esp').value, proc = leerProc('u'), lado = $('u-lado').value;
+  const hora = leerHora('u-hora');
+  if (!fecha || !qx || !proc) { toast('⚠ Completa fecha, quirófano y procedimiento.'); return; }
+  if (!hora) { toast('⚠ La hora de ingreso es obligatoria (24 h, HH:MM).'); return; }
+  if (!lado) { toast('⚠ Indica el lado: derecho, izquierdo o bilateral.'); return; }
+  const pac = leerPaciente('u');
+  if (pac.err) { toast(pac.err); return; }
+
+  // Fecha y hora en el futuro: no se guarda sin aclarar.
+  const futuro = f => (f + ' ' + hora) > (hoy() + ' ' + ahoraHM());
+  if (futuro(fecha)) {
+    const ayer = await preguntar('La fecha y hora de ingreso (' + fecha + ' ' + hora + ') están en el futuro.\n¿Fue ayer?');
+    if (!ayer) { toast('No se guardó. Corrige la fecha o la hora de ingreso.'); return; }
+    fecha = sumarDias(fecha, -1);
+    if (futuro(fecha)) { toast('No se guardó: la fecha y hora siguen en el futuro.'); return; }
+    $('u-fecha').value = fecha;
+  }
+  const turno = turnoPor(fecha, hora);     // el turno sale de la hora; "urgencia" solo va en tipo
+  const dup = hayDuplicado(fecha, qx, pac.exp);
+  if (dup && !(await preguntar('Ya existe un registro con la misma fecha, expediente y quirófano (' + dup.procedimiento + ').\n¿Guardar de todos modos?'))) return;
+
+  const datos = { fecha, qx, turno, esp, proc, lado, exp: pac.exp, ini: pac.ini, hora, obs: '' };
+  datos.id = idPara('urg', JSON.stringify(datos));
+  const btn = $('btn-urg');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Guardando...';
+  try {
+    await escribir('insert', { row: filaNueva(datos, 'urgencia') });
+    delete slotsId.urg;
+    DB.push(filaNueva(datos, 'urgencia'));
+    toast('✓ Urgencia registrada');
+    ['u-qx','u-proc','u-proc-sel','u-lado','u-exp','u-ini','u-hora'].forEach(id => { $(id).value = ''; });
+    $('u-fecha').value = hoy(); sugerirTurnoUrg();
+    cargarTabla();
+  } catch (e) { toast(msgError(e)); }
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-alert-triangle"></i> Registrar urgencia';
+}
+
+function limpiarFormProg() {
+  ['f-proc','f-proc-sel','f-exp','f-ini','f-hora','f-obs'].forEach(id => { $(id).value = ''; });
+  $('f-qx').value = ''; $('f-lado').value = ''; $('f-turno').value = ''; ultimaSugerencia = '';
+  $('f-turno-hint').textContent = '';
+}
+
+const badgeTipo = r => r.tipo === 'urgencia'
+  ? '<span class="badge b-urg"><i class="ti ti-alert-triangle" style="font-size:10px"></i> Urgencia</span>'
+  : '<span class="badge b-prog">Programada</span>';
+const badgeEstado = (r, txtPend) => r.estado === 'anulada' ? '<span class="badge b-anul">Anulada</span>'
+  : r.estado === 'cerrada' ? (r.resultado === 'realizada' ? '<span class="badge b-real">Realizada</span>' : '<span class="badge b-susp">Suspendida</span>')
+  : '<span class="badge b-pend">' + (txtPend || 'Pendiente') + '</span>';
+const nombreProc = r => esc(r.procedimiento) + (r.lado ? ' <span style="color:var(--gray-text)">(' + esc(r.lado) + ')</span>' : '');
+
+function cargarTabla() {
+  const fecha = $('filtro-fecha-prog').value || hoy();
+  const filas = DB.filter(r => r.fecha === fecha)
+    .sort((a, b) => (a.horaProg || '99:99').localeCompare(b.horaProg || '99:99'));
+  const tbody = $('tbody-prog');
+  $('prog-count').textContent = filas.filter(r => r.estado !== 'anulada').length + ' cirugía(s)';
+  if (!filas.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty-msg">Sin cirugías para esta fecha.</td></tr>'; return; }
+  tbody.innerHTML = filas.map(r => `<tr class="${r.estado === 'anulada' ? 'row-anul' : ''}">
+      <td>${esc(r.horaProg) || '—'}</td>
+      <td><span class="tag-qx">${esc(r.qx)}</span></td>
+      <td style="font-weight:500">${esc(r.paciente)}</td>
+      <td>${nombreProc(r)}</td>
+      <td style="color:var(--gray-text);font-size:12px">${esc(r.especialidad)}</td>
+      <td>${badgeTipo(r)}</td>
+      <td>${badgeEstado(r)}</td>
+    </tr>`).join('');
+}
+
+// ── MÉDICO ────────────────────────────────────────────────────────────────────
+function cargarMedico() {
+  const hoyS = hoy();
+  // 1) Siempre arriba: todas las pendientes de días anteriores, de la más antigua a la más reciente.
+  const antiguas = DB.filter(r => r.estado === 'pendiente' && r.fecha < hoyS)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.horaProg || '').localeCompare(b.horaProg || ''));
+  $('medico-pendientes').innerHTML = antiguas.length
+    ? `<div class="pend-box">
+        <div style="font-size:14px;font-weight:600"><i class="ti ti-alert-triangle"></i> Pendientes de días anteriores: ${antiguas.length}</div>
+        <div style="font-size:11px;color:var(--gray-text)">De la más antigua a la más reciente</div>
+        ${antiguas.map(r => `<div class="pend-row">
+          <div style="font-size:12px"><strong>${esc(r.fecha)}</strong> · <span class="tag-qx">${esc(r.qx)}</span> · ${esc(r.horaProg) || 's/h'} ·
+            ${nombreProc(r)} · ${esc(r.paciente)}</div>
+          <button class="btn btn-green btn-sm" onclick="abrirCierre('${esc(r.id)}')"><i class="ti ti-clipboard-check"></i> Registrar cierre</button>
+        </div>`).join('')}
+      </div>`
+    : '<div style="font-size:12px;color:var(--green-dark);margin-bottom:12px"><i class="ti ti-circle-check"></i> Sin pendientes de días anteriores.</div>';
+
+  // 2) Lista del día seleccionado
+  const fecha = $('m-fecha').value || hoyS;
+  const qxFil = $('m-qx').value, estFil = $('m-estado').value;
+  let lista = DB.filter(r => r.fecha === fecha);
+  if (qxFil) lista = lista.filter(r => r.qx === qxFil);
+  if (estFil === 'pendiente') lista = lista.filter(r => r.estado === 'pendiente' && r.fecha >= hoyS);
+  else lista = lista.filter(r => true);
+  lista.sort((a, b) => (a.horaProg || '').localeCompare(b.horaProg || ''));
+
+  const cont = $('medico-lista');
+  if (!lista.length) {
+    cont.innerHTML = '<p class="empty-msg">' + (estFil === 'pendiente' && fecha < hoyS
+      ? 'Las pendientes de días anteriores están arriba.' : 'No hay cirugías que coincidan con los filtros.') + '</p>';
+    return;
+  }
+  cont.innerHTML = lista.map(r => {
+    const dur = r.horaInicio && r.horaFin ? ' · ' + fmtDur(durMin(r.horaInicio, r.horaFin)) : '';
+    const detalle = r.estado === 'cerrada'
+      ? `<div style="font-size:11px;color:var(--gray-text);margin-top:6px">
+           <i class="ti ti-clock" style="font-size:12px;vertical-align:-1px"></i>
+           ${esc(r.horaInicio) || '—'} – ${esc(r.horaFin) || '—'}${dur}
+           ${r.motivo ? ' · ' + esc(r.motivo) : ''}${r.motivoDetalle ? ' (' + esc(r.motivoDetalle) + ')' : ''}
+           ${r.notas ? ' · ' + esc(r.notas) : ''}${r.cerro ? ' · Cerró: ' + esc(r.cerro) : ''}
+         </div>`
+      : r.estado === 'pendiente'
+        ? `<button class="btn btn-green btn-sm" style="margin-top:10px" onclick="abrirCierre('${esc(r.id)}')">
+             <i class="ti ti-clipboard-check"></i> Registrar cierre</button>`
+        : `<div style="font-size:11px;color:var(--gray-text);margin-top:6px">Anulada: ${esc(r.motivoAnulacion)}</div>`;
+    return `<div class="card" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:14px;font-weight:600">${nombreProc(r)}
+            <span style="font-size:12px;font-weight:400;color:var(--gray-text)"> ${esc(r.paciente)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--gray-text);margin-top:2px">
+            ${esc(r.fecha)} · <span class="tag-qx">${esc(r.qx)}</span> · ${esc(r.especialidad)}
+            ${r.horaProg ? ' · Prog. ' + esc(r.horaProg) : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">${badgeTipo(r)}${badgeEstado(r, 'Pendiente de cierre')}</div>
+      </div>
+      ${detalle}
+    </div>`;
+  }).join('');
+}
+
+function abrirCierre(id) {
+  cierreId = id;
+  const r = DB.find(x => x.id === id);
+  if (!r) return;
+  $('cf-titulo').innerHTML = `<i class="ti ti-clipboard-check" style="color:var(--green)"></i> Cierre — ${esc(r.procedimiento)} · ${esc(r.paciente)}`;
+  // La hora real NO se precarga: la programada es solo referencia.
+  $('cf-ref').textContent = 'Referencia — hora programada de ingreso: ' + (r.horaProg || '—') + ' · ' + r.fecha + ' · ' + r.qx;
+  $('cf-inicio').value = '';
+  $('cf-fin').value = '';
+  $('cf-resultado').value = 'realizada';
+  $('cf-motivo').value = '';
+  $('cf-motivo-otro').value = '';
+  $('cf-notas').value = '';
+  toggleMotivo();
+  $('cierre-panel').style.display = 'block';
+  $('cierre-panel').scrollIntoView({ behavior: 'smooth' });
+}
+function cerrarPanel() { $('cierre-panel').style.display = 'none'; cierreId = null; }
+
+function toggleMotivo() {
+  const susp = $('cf-resultado').value === 'suspendida';
+  $('motivo-wrap').style.display = susp ? 'block' : 'none';
+  $('cf-horas').style.display = susp ? 'none' : '';      // suspendida: no se piden inicio ni término
+  toggleMotivoOtro();
+}
+function toggleMotivoOtro() {
+  $('cf-motivo-otro').style.display = ($('cf-resultado').value === 'suspendida' && $('cf-motivo').value === 'Otro') ? 'block' : 'none';
+}
+
+// Valida horas: cruce de medianoche, 0 min y más de 7 h piden confirmación.
+async function validarDuracion(ini, fin) {
+  const a = horaAMin(ini), b = horaAMin(fin);
+  let d = b - a;
+  if (b < a) {
+    if (!(await preguntar('La hora de término (' + fin + ') es menor que la de inicio (' + ini + ').\n¿La cirugía terminó al día siguiente?'))) {
+      toast('Corrige las horas de inicio y término.'); return { ok: false };
+    }
+    d = b + 1440 - a;
+  }
+  if (d === 0 || d > LIMITE_MIN) {
+    const aviso = d === 0 ? 'La duración es de 0 minutos.' : 'Rebasa el límite de ' + (LIMITE_MIN / 60) + ' h.';
+    if (!(await preguntar('Duración: ' + fmtDur(d) + '\n' + aviso + '\n¿Confirmas que las horas son correctas?'))) {
+      toast('Corrige las horas de inicio y término.'); return { ok: false };
+    }
+  }
+  return { ok: true, min: d };
+}
+
+async function guardarCierre() {
+  if (!cierreId) return;
+  const resultado = $('cf-resultado').value;
+  const notas = $('cf-notas').value.trim();
+  const sn = sensible(notas);
+  if (sn) { toast('⚠ Las notas parecen contener ' + sn + '. No las captures aquí.'); return; }
+  let ini = '', fin = '', motivo = '', detalle = '';
+  if (resultado === 'realizada') {
+    ini = leerHora('cf-inicio'); fin = leerHora('cf-fin');
+    if (!ini || !fin) { toast('⚠ Registra hora de inicio y de término (24 h, HH:MM).'); return; }
+    if (!(await validarDuracion(ini, fin)).ok) return;
+  } else {
+    motivo = $('cf-motivo').value;
+    if (!motivo) { toast('⚠ Selecciona el motivo de suspensión.'); return; }
+    if (motivo === 'Otro') {
+      detalle = $('cf-motivo-otro').value.trim();
+      if (detalle.length < 5) { toast('⚠ Con «Otro» debes explicar el motivo.'); return; }
+      const s2 = sensible(detalle);
+      if (s2) { toast('⚠ El texto parece contener ' + s2 + '.'); return; }
+    }
+  }
+  const btn = $('btn-cierre');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Guardando...';
+  const fields = { resultado, horaInicio: ini, horaFin: fin, motivo, motivoDetalle: detalle, notas };
+  try {
+    await escribir('update', { id: cierreId, fields });
+    const idx = DB.findIndex(r => r.id === cierreId);
+    if (idx >= 0) DB[idx] = { ...DB[idx], ...fields, estado: 'cerrada', cerro: USUARIO.nombre, fechaCierre: new Date().toISOString() };
+    toast('✓ Cierre guardado');
+    cerrarPanel();
+    cargarMedico();
+  } catch (e) { toast(msgError(e)); }
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Guardar cierre';
+}
+
+// ── ANULAR (no se borra nada) ─────────────────────────────────────────────────
+function abrirAnular(id) {
+  const r = DB.find(x => x.id === id);
+  if (!r || !USUARIO || !ROLES_ANULAR.includes(USUARIO.rol)) return;
+  anularId = id;
+  $('anular-desc').textContent = r.fecha + ' · ' + r.qx + ' · ' + r.procedimiento + ' · ' + r.paciente;
+  $('anular-motivo').value = '';
+  $('anular-modal').style.display = 'flex';
+}
+function cerrarAnular() { $('anular-modal').style.display = 'none'; anularId = null; }
+async function confirmarAnular() {
+  const motivo = $('anular-motivo').value.trim();
+  if (motivo.length < 5) { toast('⚠ El motivo de anulación es obligatorio.'); return; }
+  const s = sensible(motivo);
+  if (s) { toast('⚠ El motivo parece contener ' + s + '.'); return; }
+  $('anular-ok').disabled = true;
+  try {
+    await escribir('anular', { id: anularId, motivo });
+    const idx = DB.findIndex(r => r.id === anularId);
+    if (idx >= 0) DB[idx] = { ...DB[idx], estado: 'anulada', anuladoPor: USUARIO.nombre, fechaAnulacion: new Date().toISOString(), motivoAnulacion: motivo };
+    cerrarAnular();
+    toast('Registro anulado');
+    renderDash();
+  } catch (e) { toast(msgError(e)); }
+  $('anular-ok').disabled = false;
+}
+
+// ── JEFE / DASHBOARD ──────────────────────────────────────────────────────────
+function renderDash() {
+  const desde = $('dash-desde').value, hasta = $('dash-hasta').value;
+  let rango = DB;
+  if (desde) rango = rango.filter(r => r.fecha >= desde);
+  if (hasta) rango = rango.filter(r => r.fecha <= hasta);
+
+  // Las anuladas no cuentan en ningún indicador.
+  const anuladas = rango.filter(r => r.estado === 'anulada');
+  const data = rango.filter(r => r.estado !== 'anulada');
+
+  const total      = data.length;
+  const prog       = data.filter(r => r.tipo === 'programada');
+  const urg        = data.filter(r => r.tipo === 'urgencia');
+  const realizadas = data.filter(r => r.resultado === 'realizada');
+  const suspendidas= data.filter(r => r.resultado === 'suspendida');
+  const pendientes = data.filter(r => r.estado === 'pendiente');
+
+  // % suspensión = programadas suspendidas / programadas cerradas (pendientes aparte)
+  const progCerradas = prog.filter(r => r.estado === 'cerrada');
+  const progSusp     = progCerradas.filter(r => r.resultado === 'suspendida');
+  const progPend     = prog.filter(r => r.estado === 'pendiente');
+  const pctSusp = progCerradas.length ? Math.round(progSusp.length / progCerradas.length * 100) : null;
+
+  // Duraciones: no se excluye ninguna; se informa cuántas pasan de 7 h y cuántas no se pueden calcular.
+  const durs = realizadas.filter(r => r.horaInicio && r.horaFin).map(r => durMin(r.horaInicio, r.horaFin))
+    .filter(d => d != null && d > 0);
+  const largas = durs.filter(d => d > LIMITE_MIN).length;
+  const sinDur = realizadas.length - durs.length;
+  const promDur = durs.length ? Math.round(durs.reduce((a,b) => a+b, 0) / durs.length) : null;
+  const medDur = durs.length ? (() => {
+    const sorted = [...durs].sort((a,b) => a-b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 !== 0 ? sorted[mid] : Math.round((sorted[mid-1] + sorted[mid]) / 2);
+  })() : null;
+
+  $('dash-sub').textContent = (desde && hasta ? desde + ' al ' + hasta : 'Todo el período') +
+    ' · ' + total + ' cirugías · ' + urg.length + ' urgencias' +
+    (anuladas.length ? ' · ' + anuladas.length + ' anuladas (no cuentan)' : '');
+
+  const classFor = (v, ok, warn) => v == null ? '' : v <= ok ? 'mv-ok' : v <= warn ? 'mv-warn' : 'mv-bad';
+  $('dash-metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Total cirugías</div>
+      <div class="metric-val">${total}</div>
+      <div class="metric-sub">${prog.length} prog · ${urg.length} urgencias</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Pendientes de cierre</div>
+      <div class="metric-val ${pendientes.length > 0 ? 'mv-warn' : 'mv-ok'}">${pendientes.length}</div>
+      <div class="metric-sub">${realizadas.length} realizadas · ${suspendidas.length} suspendidas</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">% suspensión (prog.)</div>
+      <div class="metric-val ${classFor(pctSusp, 20, 35)}">${pctSusp != null ? pctSusp + '%' : '—'}</div>
+      <div class="metric-sub">${progSusp.length} de ${progCerradas.length} prog. cerradas · ${progPend.length} pendientes<br>Meta: ≤ 20%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Duración promedio</div>
+      <div class="metric-val">${promDur != null ? promDur + ' min' : '—'}</div>
+      <div class="metric-sub">${durs.length} con datos · ${largas} de más de 7 h incluidas · ${sinDur} sin duración calculable</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Duración mediana</div>
+      <div class="metric-val">${medDur != null ? medDur + ' min' : '—'}</div>
+      <div class="metric-sub">sin distorsión por casos atípicos</div>
+    </div>
+  `;
+
+  const espMap = {};
+  data.forEach(r => { espMap[r.especialidad] = (espMap[r.especialidad] || 0) + 1; });
+  const espLabels = Object.keys(espMap).sort((a,b) => espMap[b] - espMap[a]).slice(0, 8);
+  if (chartEsp) chartEsp.destroy();
+  chartEsp = new Chart($('chart-esp'), {
+    type: 'bar',
+    data: { labels: espLabels, datasets: [{ data: espLabels.map(e => espMap[e]), backgroundColor: '#1D9E75', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { font: { size: 11 }, autoSkip: false, maxRotation: 40 } }, y: { ticks: { stepSize: 1 } } } }
+  });
+
+  const qxs = ['Qx 1', 'Qx 2', 'Qx 3', 'Qx 4'];
+  if (chartQx) chartQx.destroy();
+  chartQx = new Chart($('chart-qx'), {
+    type: 'bar',
+    data: { labels: qxs, datasets: [
+      { label: 'Realizadas', data: qxs.map(q => data.filter(r => r.qx === q && r.resultado === 'realizada').length), backgroundColor: '#1D9E75', borderRadius: 4 },
+      { label: 'Suspendidas', data: qxs.map(q => data.filter(r => r.qx === q && r.resultado === 'suspendida').length), backgroundColor: '#E24B4A', borderRadius: 4 },
+      { label: 'Pendientes', data: qxs.map(q => data.filter(r => r.qx === q && r.estado === 'pendiente').length), backgroundColor: '#BA7517', borderRadius: 4 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { stacked: true }, y: { stacked: true, ticks: { stepSize: 1 } } } }
+  });
+
+  const mMap = {};
+  suspendidas.forEach(r => { if (r.motivo) mMap[r.motivo] = (mMap[r.motivo] || 0) + 1; });
+  const mLabels = Object.keys(mMap).sort((a,b) => mMap[b] - mMap[a]);
+  if (chartMotivos) chartMotivos.destroy();
+  if (mLabels.length) {
+    chartMotivos = new Chart($('chart-motivos'), {
+      type: 'bar',
+      data: { labels: mLabels, datasets: [{ data: mLabels.map(k => mMap[k]), backgroundColor: '#E24B4A', borderRadius: 4 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { stepSize: 1 } }, y: { ticks: { font: { size: 11 } } } } }
+    });
+  }
+
+  // Detalle: las anuladas se muestran atenuadas (trazabilidad) pero no cuentan arriba.
+  const puedeAnular = USUARIO && ROLES_ANULAR.includes(USUARIO.rol);
+  $('tbody-detalle').innerHTML = [...rango]
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || (a.horaProg || '').localeCompare(b.horaProg || ''))
+    .map(r => {
+      const tipo = r.tipo === 'urgencia' ? '<span class="badge b-urg">Urgencia</span>' : '<span class="badge b-prog">Prog.</span>';
+      const res = badgeEstado(r);
+      const dur = r.horaInicio && r.horaFin ? fmtDur(durMin(r.horaInicio, r.horaFin)) : '—';
+      const motivo = r.estado === 'anulada' ? 'Anulada: ' + esc(r.motivoAnulacion) + ' (' + esc(r.anuladoPor) + ')'
+        : esc(r.motivo) + (r.motivoDetalle ? ': ' + esc(r.motivoDetalle) : '') || '—';
+      const cierre = r.fechaCierre ? ' title="Cerrada: ' + esc(r.fechaCierre) + ' (UTC)"' : '';
+      return `<tr class="${r.estado === 'anulada' ? 'row-anul' : ''}">
+        <td style="font-size:12px">${esc(r.fecha)}</td>
+        <td><span class="tag-qx">${esc(r.qx)}</span></td>
+        <td style="font-size:11px;color:var(--gray-text)">${esc(r.turno)}</td>
+        <td style="font-weight:500;font-size:12px">${esc(r.paciente)}</td>
+        <td style="font-size:12px">${nombreProc(r)}</td>
+        <td style="font-size:11px;color:var(--gray-text)">${esc(r.especialidad)}</td>
+        <td>${tipo}</td><td>${res}</td>
+        <td style="font-size:12px">${esc(r.horaInicio) || '—'}</td>
+        <td style="font-size:12px">${esc(r.horaFin) || '—'}</td>
+        <td style="font-size:12px">${dur}</td>
+        <td style="font-size:11px;color:var(--gray-text)">${motivo || '—'}</td>
+        <td style="font-size:11px;color:var(--gray-text)"${cierre}>${esc(r.capturo) || '—'} / ${esc(r.cerro) || '—'}</td>
+        <td>${puedeAnular && r.estado !== 'anulada' ? `<button class="btn btn-danger btn-sm" onclick="abrirAnular('${esc(r.id)}')">Anular</button>` : ''}</td>
+      </tr>`;
+    }).join('');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+$('f-fecha').value = hoy();
+$('u-fecha').value = hoy();
+$('filtro-fecha-prog').value = hoy();
+$('m-fecha').value = hoy();
+$('dash-desde').value = hoy().slice(0,8) + '01';
+$('dash-hasta').value = hoy();
+initHoras();
+
+(async () => {                       // si la pestaña ya tenía sesión, se valida de nuevo en el servidor
+  let k = '';
+  try { k = sessionStorage.getItem('qx_k') || ''; } catch (e) {}
+  if (!k) return;
+  CLAVE = k;
+  try {
+    const j = await api('login', {}, { reintentos: 1 });
+    if (j && j.ok) { USUARIO = j.usuario; await entrar(); } else cerrarSesion('');
+  } catch (e) { cerrarSesion(''); }
+})();
+</script>
+
+<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#bbb;padding:4px 0;background:rgba(255,255,255,0.85);border-top:1px solid #eee;z-index:50;pointer-events:none">
+  Aplicación desarrollada por Q.F.B. Protacio Serna Ramírez para el Departamento de Quirófano del Hospital General Reynosa Dr. José María Cantú Garza
+</div>
+
+<div id="login-modal" style="display:flex;position:fixed;inset:0;background:rgba(248,248,246,0.98);z-index:2000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:2rem;width:340px;box-shadow:0 8px 32px rgba(0,0,0,0.15);border:1px solid #E0DED8">
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px;color:#1a1a18">QUIROX · Registro quirúrgico</div>
+    <div style="font-size:13px;color:#5F5E5A;margin-bottom:1.25rem">Ingresa tu clave personal</div>
+    <label style="font-size:12px;color:#5F5E5A;display:block;margin-bottom:4px">Clave</label>
+    <input type="password" id="login-clave" maxlength="64" autocomplete="off"
+      style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;margin-bottom:12px"
+      onkeydown="if(event.key==='Enter')iniciarSesion()">
+    <div id="login-error" style="color:#E24B4A;font-size:12px;margin-bottom:8px;display:none"></div>
+    <button id="login-btn" onclick="iniciarSesion()" style="width:100%;background:#007A4D;color:#fff;border:none;padding:10px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500">Entrar</button>
+  </div>
+</div>
+
+<div id="anular-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;padding:1.5rem;width:380px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,0.2)">
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">Anular registro</div>
+    <div id="anular-desc" style="font-size:12px;color:#5F5E5A;margin-bottom:10px"></div>
+    <label>Motivo de la anulación * (el registro no se borra)</label>
+    <textarea id="anular-motivo" placeholder="Ej: Registrada en quirófano equivocado"></textarea>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-danger" id="anular-ok" onclick="confirmarAnular()">Anular registro</button>
+      <button class="btn btn-outline" onclick="cerrarAnular()">Cancelar</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
